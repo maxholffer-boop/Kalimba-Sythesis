@@ -142,9 +142,6 @@ def main():
                 # --------------------------------------------------
                 # 5) Save plots and save sound
                 # --------------------------------------------------
-                plot_original_spectrogram(signal, fs)
-                plot_estimated_spectrogram(signal_est, fs)
-
                 # Make sure it's mono float
                 signal_est = np.asarray(signal_est, dtype=np.float32)
 
@@ -158,12 +155,23 @@ def main():
                 os.makedirs(wav_out_dir, exist_ok=True)
 
                 out_wav_path = os.path.join(
-                    wav_out_dir,
+                    OUTPUT_PLOT_DIR,
                     f"{instrument}__{os.path.splitext(wav_name)[0]}__synth.wav"
                 )
 
                 sf.write(out_wav_path, signal_est, fs, subtype="PCM_16")
-                print(f"    Synth WAV saved → {out_wav_path}")
+                print(f"    Synth WAV saved → {OUTPUT_PLOT_DIR}")
+
+                fig_out_path = os.path.join(
+                    OUTPUT_PLOT_DIR,
+                    f"{instrument}__{os.path.splitext(wav_name)[0]}__original.png"
+                )
+                plot_original_spectrogram(signal, fs,fig_out_path)
+                fig_out_path_est = os.path.join(
+                    OUTPUT_PLOT_DIR,
+                    f"{instrument}__{os.path.splitext(wav_name)[0]}__estimated.png"
+                )
+                plot_estimated_spectrogram(signal_est, fs,fig_out_path_est)
 
                 print("  Synthesis complete.")
 

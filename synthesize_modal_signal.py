@@ -87,7 +87,7 @@ def synthesize_modal_signal(modes, fs, duration):
 # ============================================================
 # Spectrogram plotting (with proper dB range)
 # ============================================================
-def plot_original_spectrogram(signal, fs):
+def plot_original_spectrogram(signal, fs, path):
     plt.figure(figsize=(8, 5))
     plt.specgram(signal, NFFT=2048, Fs=fs, noverlap=1024,
                  vmin=-100, vmax=0)
@@ -96,11 +96,11 @@ def plot_original_spectrogram(signal, fs):
     plt.title("Original Signal Spectrogram")
     plt.colorbar()
     plt.tight_layout()
-    plt.savefig("output_org.png")
+
+    plt.savefig(path, dpi=150)
     plt.close()
 
-
-def plot_estimated_spectrogram(signal_est, fs):
+def plot_estimated_spectrogram(signal_est, fs,path):
     plt.figure(figsize=(8, 5))
     plt.specgram(signal_est, NFFT=2048, Fs=fs, noverlap=1024,
                  vmin=-100, vmax=0)
@@ -109,5 +109,5 @@ def plot_estimated_spectrogram(signal_est, fs):
     plt.title("Estimated Modal Signal Spectrogram")
     plt.colorbar()
     plt.tight_layout()
-    plt.savefig("output_est.png")
+    plt.savefig(path, dpi=150)
     plt.close()
