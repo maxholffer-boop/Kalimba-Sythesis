@@ -3,9 +3,13 @@ import os
 import numpy as np
 import soundfile as sf
 import matplotlib
+
+from decay_rate_estimation import estimate_modal_decay
+
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from scipy.signal import butter, filtfilt, medfilt
+import pandas as pd
 
 # Folders to process
 # key: folder name
@@ -252,6 +256,9 @@ def main():
     plot_dir   = os.path.join(script_dir, OUTPUT_PLOT_DIR)
     os.makedirs(plot_dir, exist_ok=True)
 
+    decay_output_dir = os.path.join(script_dir, "decay_results")
+    os.makedirs(decay_output_dir, exist_ok=True)
+
     for instrument, folder_name in INSTRUMENT_FOLDERS.items():
         folder_path = os.path.join(script_dir, folder_name)
 
@@ -278,18 +285,79 @@ def main():
             plot_path = os.path.join(plot_dir, plot_name)
 
             print(f"\n  ▶  {wav_name}")
+
             try:
+                # --------------------------------------------------
+                # 1) Detect modes
+                # --------------------------------------------------
                 modes = extract_modes(wav_path, plot_save_path=plot_path)
                 print(f"    Modes detected : {len(modes)}")
-                # Print frequencies in rows of 8
-                for i in range(0, len(modes), 8):
-                    row = modes[i:i + 8]
-                    print("    " + "  ".join(f"{f:8.1f} Hz" for f in row))
+
+                # Load signal once
+                signal, fs = sf.read(wav_path)
+
+                rows = []
+
+                # --------------------------------------------------
+                # 2) Estimate decay for each mode
+                # --------------------------------------------------
+                for f in modes:
+
+                    decay = estimate_modal_decay(
+                        signal=signal,
+                        fs=fs,
+                        f_mode=f,
+                        max_fit_seconds=3.0,
+                        bandwidth_hz=80.0,
+                        debug=False
+                    )
+
+                    if decay is None:
+                        print(f"    {f:8.1f} Hz  →  fit failed")
+                        continue
+
+                    if decay["r2"] < 0.4:
+                        print(f"    {f:8.1f} Hz  →  rejected (R²={decay['r2']:.2f})")
+                        continue
+
+                    print(
+                        f"    {f:8.1f} Hz  | "
+                        f"λ={decay['lambda']:.3f} 1/s | "
+                        f"τ={decay['tau']:.3f} s | "
+                        f"T60={decay['T60']:.3f} s | "
+                        f"Q={decay['Q']:.1f}"
+                    )
+
+                    rows.append({
+                        "instrument": instrument,
+                        "file": wav_name,
+                        "frequency_Hz": f,
+                        **decay
+                    })
+
+                # --------------------------------------------------
+                # 3) Save decay results file
+                # --------------------------------------------------
+                if rows:
+                    df = pd.DataFrame(rows)
+
+                    csv_name = (
+                        f"{instrument}__"
+                        f"{os.path.splitext(wav_name)[0]}__decay.csv"
+                    )
+                    csv_path = os.path.join(decay_output_dir, csv_name)
+
+                    df.to_csv(csv_path, index=False)
+
+                    print(f"    Decay file saved → {csv_path}")
+
             except Exception as exc:
                 print(f"    [ERROR] {exc}")
 
     print(f"\n{'═' * 62}")
-    print(f"  Done.  Plots saved in:  {plot_dir}")
+    print(f"  Done.")
+    print(f"  Spectrum plots  →  {plot_dir}")
+    print(f"  Decay CSV files →  {decay_output_dir}")
     print(f"{'═' * 62}\n")
 
 
