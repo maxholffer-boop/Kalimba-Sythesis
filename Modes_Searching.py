@@ -3,9 +3,14 @@ import os
 import numpy as np
 import soundfile as sf
 import matplotlib
+
+from decay_rate_estimation import estimate_modal_decay
+from synthesize_modal_signal import synthesize_modal_signal, plot_original_spectrogram, plot_estimated_spectrogram
+
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from scipy.signal import butter, filtfilt, medfilt
+import pandas as pd
 
 # Folders to process
 # key: folder name
@@ -245,53 +250,3 @@ def _make_plot(f_lo, s_lo, thr_lo,
     print(f"    Plot  →  {save_path}")
 
 
-#%% Entry Point
-
-def main():
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    plot_dir   = os.path.join(script_dir, OUTPUT_PLOT_DIR)
-    os.makedirs(plot_dir, exist_ok=True)
-
-    for instrument, folder_name in INSTRUMENT_FOLDERS.items():
-        folder_path = os.path.join(script_dir, folder_name)
-
-        if not os.path.isdir(folder_path):
-            print(f"\n[SKIP] Folder not found: {folder_path}")
-            continue
-
-        wav_files = sorted(
-            f for f in os.listdir(folder_path) if f.lower().endswith('.wav')
-        )
-        if not wav_files:
-            print(f"\n[SKIP] No WAV files in: {folder_path}")
-            continue
-
-        print(f"\n{'═' * 62}")
-        print(f"  Instrument : {instrument}")
-        print(f"  Folder     : {folder_path}")
-        print(f"  Files      : {len(wav_files)}")
-        print(f"{'═' * 62}")
-
-        for wav_name in wav_files:
-            wav_path  = os.path.join(folder_path, wav_name)
-            plot_name = f"{instrument}__{os.path.splitext(wav_name)[0]}.png"
-            plot_path = os.path.join(plot_dir, plot_name)
-
-            print(f"\n  ▶  {wav_name}")
-            try:
-                modes = extract_modes(wav_path, plot_save_path=plot_path)
-                print(f"    Modes detected : {len(modes)}")
-                # Print frequencies in rows of 8
-                for i in range(0, len(modes), 8):
-                    row = modes[i:i + 8]
-                    print("    " + "  ".join(f"{f:8.1f} Hz" for f in row))
-            except Exception as exc:
-                print(f"    [ERROR] {exc}")
-
-    print(f"\n{'═' * 62}")
-    print(f"  Done.  Plots saved in:  {plot_dir}")
-    print(f"{'═' * 62}\n")
-
-
-if __name__ == "__main__":
-    main()
